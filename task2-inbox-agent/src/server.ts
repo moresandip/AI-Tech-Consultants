@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import { z } from "zod";
@@ -208,7 +210,12 @@ export function createApp(options?: { dbPath?: string; knowledgeClient?: Knowled
   return { app, store };
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}`) {
+const isMain =
+  Boolean(process.argv[1]) &&
+  path.resolve(fileURLToPath(import.meta.url)).toLowerCase() ===
+    path.resolve(process.argv[1]).toLowerCase();
+
+if (isMain) {
   const { app } = createApp();
   app.listen(config.port, () => {
     console.log(`Task 2 Inbox Agent listening on http://localhost:${config.port}`);

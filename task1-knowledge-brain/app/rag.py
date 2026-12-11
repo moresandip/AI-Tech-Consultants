@@ -293,7 +293,11 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
     output_tokens = 0
     cost_usd = 0.0
 
-    if not settings.anthropic_api_key or settings.anthropic_api_key == "your-anthropic-api-key-here":
+    if (
+        settings.offline_mode
+        or not settings.anthropic_api_key
+        or settings.anthropic_api_key == "your-anthropic-api-key-here"
+    ):
         answer_text, supported, cited_urls, confidence, missing_info = _build_extractive_fallback(chunks, req)
         used_model = f"{model_id} (offline-extractive-fallback)"
     else:
@@ -320,18 +324,19 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
             confidence = max(0.0, min(1.0, confidence))
             missing_info = parsed.get("missing_info")
         except Exception as exc:
-            latency_ms = (time.perf_counter() - t0) * 1000
+            # Graceful offline degradation if internet is down or Anthropic API key lacks credits
             log_audit(
                 settings.db_path,
                 request_id=request_id,
                 endpoint="/query",
                 model=model_id,
                 retrieval_mode=req.retrieval_mode,
-                latency_ms=latency_ms,
-                status="llm_error",
+                latency_ms=(time.perf_counter() - t0) * 1000,
+                status="llm_fallback_offline",
                 detail=str(exc),
             )
-            raise
+            answer_text, supported, cited_urls, confidence, missing_info = _build_extractive_fallback(chunks, req)
+            used_model = f"{model_id} (offline-fallback: {type(exc).__name__})"
 
     # Filter sources to cited ones first (if supported) while keeping supporting context
     if cited_urls:

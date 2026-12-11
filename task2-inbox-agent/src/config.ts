@@ -12,6 +12,7 @@ dotenv.config({ path: path.join(TASK2_DIR, ".env") });
 export const config = {
   port: Number(process.env.TASK2_PORT || 8002),
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || "",
+  offlineMode: process.env.OFFLINE_MODE === "true",
   primaryModel: process.env.CLAUDE_PRIMARY_MODEL || "claude-sonnet-5-5",
   fastModel: process.env.CLAUDE_FAST_MODEL || "claude-haiku-5-5",
   knowledgeBrainUrl: (process.env.KNOWLEDGE_BRAIN_URL || "http://localhost:8001").replace(/\/$/, ""),

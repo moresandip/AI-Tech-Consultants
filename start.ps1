@@ -54,7 +54,7 @@ try {
 } finally {
     foreach ($p in @($p1, $p2, $p3, $p4)) {
         if ($p -and -not $p.HasExited) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            & taskkill /PID $p.Id /T /F *> $null
         }
     }
 }

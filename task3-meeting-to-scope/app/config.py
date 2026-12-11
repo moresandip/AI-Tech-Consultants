@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     )
 
     anthropic_api_key: str = ""
+    offline_mode: bool = False
     claude_primary_model: str = "claude-sonnet-5-5"
     claude_fast_model: str = "claude-haiku-5-5"
 

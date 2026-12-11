@@ -238,7 +238,11 @@ async def analyze_transcript(
 ) -> tuple[TranscriptAnalysis, str, float]:
     """Staged long-transcript extraction with chunk merging and verbatim evidence links."""
     model_id = model or settings.claude_primary_model
-    has_key = bool(settings.anthropic_api_key and settings.anthropic_api_key != "your-anthropic-api-key-here")
+    has_key = (
+        not settings.offline_mode
+        and bool(settings.anthropic_api_key)
+        and settings.anthropic_api_key != "your-anthropic-api-key-here"
+    )
 
     chunks = split_transcript_turns(raw_text)
     if not has_key:
@@ -258,49 +262,55 @@ async def analyze_transcript(
     contradictions: list[str] = []
     total_cost = 0.0
 
-    for chunk in chunks:
-        msg = await client.messages.create(
-            model=model_id,
-            max_tokens=1400,
-            system=CHUNK_EXTRACTION_PROMPT,
-            messages=[{"role": "user", "content": chunk}],
-        )
-        total_cost += estimate_cost_usd(model_id, msg.usage.input_tokens, msg.usage.output_tokens)
-        raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
-        cleaned = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        parsed = json.loads(cleaned)
-
-        if parsed.get("project_summary"):
-            summaries.append(parsed["project_summary"])
-        if parsed.get("target_deadline"):
-            deadlines.append(parsed["target_deadline"])
-        if parsed.get("budget_constraint"):
-            budgets.append(parsed["budget_constraint"])
-        exclusions.extend(parsed.get("explicit_exclusions", []))
-        commitments.extend(parsed.get("client_commitments", []))
-        open_qs.extend(parsed.get("open_questions", []))
-        contradictions.extend(parsed.get("contradictions", []))
-
-        for r in parsed.get("requirements", []):
-            norm_title = re.sub(r"\s+", " ", r["title"].strip().lower())
-            if norm_title in seen_titles:
-                continue
-            seen_titles.add(norm_title)
-            merged_reqs.append(
-                TranscriptRequirement(
-                    req_id=f"REQ-{len(merged_reqs) + 1:03d}",
-                    title=r["title"],
-                    description=r["description"],
-                    source_quote=r.get("source_quote", ""),
-                    speaker=r.get("speaker", "Client"),
-                    timestamp=r.get("timestamp"),
-                    status=r.get("status", "confirmed"),
-                    priority=r.get("priority", "must_have"),
-                    origin=r.get("origin", "explicit_client_request"),
-                    dependencies=r.get("dependencies", []),
-                    acceptance_criteria=r.get("acceptance_criteria", ""),
-                )
+    try:
+        for chunk in chunks:
+            msg = await client.messages.create(
+                model=model_id,
+                max_tokens=1400,
+                system=CHUNK_EXTRACTION_PROMPT,
+                messages=[{"role": "user", "content": chunk}],
             )
+            total_cost += estimate_cost_usd(model_id, msg.usage.input_tokens, msg.usage.output_tokens)
+            raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+            cleaned = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            parsed = json.loads(cleaned)
+
+            if parsed.get("project_summary"):
+                summaries.append(parsed["project_summary"])
+            if parsed.get("target_deadline"):
+                deadlines.append(parsed["target_deadline"])
+            if parsed.get("budget_constraint"):
+                budgets.append(parsed["budget_constraint"])
+            exclusions.extend(parsed.get("explicit_exclusions", []))
+            commitments.extend(parsed.get("client_commitments", []))
+            open_qs.extend(parsed.get("open_questions", []))
+            contradictions.extend(parsed.get("contradictions", []))
+
+            for r in parsed.get("requirements", []):
+                norm_title = re.sub(r"\s+", " ", r["title"].strip().lower())
+                if norm_title in seen_titles:
+                    continue
+                seen_titles.add(norm_title)
+                merged_reqs.append(
+                    TranscriptRequirement(
+                        req_id=f"REQ-{len(merged_reqs) + 1:03d}",
+                        title=r["title"],
+                        description=r["description"],
+                        source_quote=r.get("source_quote", ""),
+                        speaker=r.get("speaker", "Client"),
+                        timestamp=r.get("timestamp"),
+                        status=r.get("status", "confirmed"),
+                        priority=r.get("priority", "must_have"),
+                        origin=r.get("origin", "explicit_client_request"),
+                        dependencies=r.get("dependencies", []),
+                        acceptance_criteria=r.get("acceptance_criteria", ""),
+                    )
+                )
+    except Exception as exc:
+        # Graceful offline fallback if internet is unavailable or API credits are exhausted
+        analysis = _deterministic_extract(raw_text)
+        analysis.chunks_processed = len(chunks)
+        return analysis, f"{model_id} (offline-fallback: {type(exc).__name__})", 0.0
 
     if len(set(deadlines)) > 1:
         contradictions.append(f"Multiple target deadlines mentioned: {', '.join(sorted(set(deadlines)))}")
