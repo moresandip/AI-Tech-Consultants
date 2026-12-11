@@ -16,9 +16,16 @@ Dataset: **22 cases** (`KB-001`–`KB-022`) covering direct product facts, **3 s
 
 | Retrieval Mode | Passed | Pass Rate | Avg Latency (ms) | Notes |
 | :--- | :---: | :---: | :---: | :--- |
-| **Hybrid (Vector + FTS5 RRF)** | **19 / 22** | **86.4%** | **7.9 ms** | Best balance; catches exact UI labels and multi-section chunks |
+| **Hybrid (Vector + FTS5 RRF)** | **19 / 22** | **86.4%** | **7.9 ms** | Best balance; catches exact UI labels and multi-section chunks (`1200` char chunks) |
 | Keyword Only (FTS5 BM25) | 19 / 22 | 86.4% | 8.6 ms | Strong on exact menu terms; misses semantic paraphrases |
 | Vector Only (hashed-ngram fallback) | 2 / 22 | 9.1% | 6.5 ms | Raw hashed-ngram cosine scores fall below the 0.38 abstention gate without ONNX `fastembed` |
+
+### Chunking Strategy Experiment (`evaluation/chunk_experiment.py`)
+| Chunk Size (`max_chars`) | Overlap | Hybrid Pass Rate | Avg Latency | Observation |
+| :---: | :---: | :---: | :---: | :--- |
+| **600** | **100** | **20 / 22 (90.9%)** | **10.75 ms** | Tighter chunks reduced incidental keyword bleed on abstention cases; selected as default |
+| 1200 | 150 | 19 / 22 (86.4%) | 10.56 ms | Slight over-matching on broad terms |
+| 2000 | 200 | 19 / 22 (86.4%) | 9.75 ms | Slightly faster, no accuracy gain |
 
 ### Real Failures & Mitigations Observed in Task 1
 1. **`KB-014` (CSV member import batch limit) — Initial failure fixed:** Initially returned only the top chunk (`CSV Requirements`), missing `5,000` in the second section (`Running the Import`). Updating `_build_extractive_fallback` to aggregate top-2 chunks from the same article resolved `KB-014` (lifting hybrid pass rate from 81.8% to 86.4%).

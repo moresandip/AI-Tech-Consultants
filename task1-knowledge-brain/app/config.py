@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     images_dir: Path = TASK_DIR / "data" / "images"
     seed_file: Path = TASK_DIR / "data" / "seed_articles.json"
 
-    chunk_max_chars: int = 1200
-    chunk_overlap_chars: int = 150
+    chunk_max_chars: int = 600
+    chunk_overlap_chars: int = 100
     top_k_retrieval: int = 6
     min_relevance_score: float = 0.36
 

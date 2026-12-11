@@ -104,6 +104,11 @@ export function ScopeScreen({ scopeOnline }: { scopeOnline: boolean }) {
   const [recipient, setRecipient] = useState("miriam@artfairlist.com");
   const [hourlyRate, setHourlyRate] = useState(110);
   const [customFollowUp, setCustomFollowUp] = useState("");
+  const [showNewProj, setShowNewProj] = useState(false);
+  const [newCode, setNewCode] = useState("PRJ-CUSTOM");
+  const [newClient, setNewClient] = useState("");
+  const [newTitle, setNewTitle] = useState("");
+  const [newTranscript, setNewTranscript] = useState("");
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: "ok" | "err" | "warn"; text: string } | null>(null);
 
@@ -189,6 +194,45 @@ export function ScopeScreen({ scopeOnline }: { scopeOnline: boolean }) {
     }
   }
 
+  async function createNewProject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newClient.trim() || !newTitle.trim() || newTranscript.trim().length < 20) {
+      setBanner({ type: "warn", text: "Provide client name, project title, and a transcript (min 20 chars)." });
+      return;
+    }
+    setBanner(null);
+    try {
+      const created = await apiJson<{ project_id: string }>(`${API.scope}/projects`, {
+        method: "POST",
+        body: JSON.stringify({
+          project_code: newCode,
+          client_name: newClient,
+          title: newTitle,
+          transcript_text: newTranscript,
+        }),
+      });
+      setShowNewProj(false);
+      setNewClient("");
+      setNewTitle("");
+      setNewTranscript("");
+      setSelectedId(created.project_id);
+      setBanner({ type: "ok", text: `Created project ${newCode} with uploaded transcript.` });
+      refresh();
+    } catch (err) {
+      setBanner({ type: "err", text: err instanceof Error ? err.message : "Failed to create project" });
+    }
+  }
+
+  function handleTranscriptFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setNewTranscript(reader.result);
+    };
+    reader.readAsText(file);
+  }
+
   const latestRev = detail?.revisions[0] || null;
   const feasMap = new Map(latestRev?.feasibility.map((f) => [f.req_id, f]) || []);
 
@@ -204,7 +248,53 @@ export function ScopeScreen({ scopeOnline }: { scopeOnline: boolean }) {
       <div className="grid-2">
         <div>
           <div className="card">
-            <h3>Client Projects ({projects.length})</h3>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>Client Projects ({projects.length})</h3>
+              <button className="btn" onClick={() => setShowNewProj(!showNewProj)}>
+                {showNewProj ? "Close" : "+ Upload Transcript"}
+              </button>
+            </div>
+            {showNewProj && (
+              <form onSubmit={createNewProject} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: "1px solid var(--border)" }}>
+                <input
+                  type="text"
+                  value={newCode}
+                  onChange={(e) => setNewCode(e.target.value)}
+                  placeholder="Project code (e.g. PRJ-ACME)"
+                  style={{ marginBottom: 6 }}
+                />
+                <input
+                  type="text"
+                  value={newClient}
+                  onChange={(e) => setNewClient(e.target.value)}
+                  placeholder="Client name"
+                  style={{ marginBottom: 6 }}
+                />
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Project title"
+                  style={{ marginBottom: 6 }}
+                />
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  onChange={handleTranscriptFile}
+                  style={{ marginBottom: 6 }}
+                />
+                <textarea
+                  rows={4}
+                  value={newTranscript}
+                  onChange={(e) => setNewTranscript(e.target.value)}
+                  placeholder="Or paste meeting transcript text..."
+                  style={{ marginBottom: 6 }}
+                />
+                <button type="submit" className="btn btn-primary">
+                  Create Project
+                </button>
+              </form>
+            )}
             {projects.map((p) => (
               <div
                 key={p.project_id}
