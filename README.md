@@ -4,12 +4,12 @@ An end-to-end **AI Tech Consultant** built for software and SaaS agencies suppor
 
 ```text
   [ Task 1: Knowledge Brain :8001 ]  (Python · FastAPI · Hybrid FTS5 + Vector · Claude Vision)
-           ▲                   ▲
-           │ HTTP REST         │ HTTP REST
+           ^                   ^
+           | HTTP REST         | HTTP REST
   [ Task 2: Inbox Agent :8002 ]   [ Task 3: Meeting to Scope :8003 ]
   (TypeScript · Express · Zod)    (Python · FastAPI · Multi-Agent)
-           ▲                   ▲                   ▲
-           └───────────── [ Unified React UI :5173 ] ─────────────┘
+           ^                   ^                   ^
+           +------------- [ Unified React UI :5173 ] -------------+
 ```
 
 ## Architecture & Services
