@@ -262,7 +262,6 @@ async def analyze_transcript(
         msg = await client.messages.create(
             model=model_id,
             max_tokens=1400,
-            temperature=0.0,
             system=CHUNK_EXTRACTION_PROMPT,
             messages=[{"role": "user", "content": chunk}],
         )

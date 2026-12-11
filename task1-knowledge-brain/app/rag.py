@@ -303,7 +303,6 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
             msg = await client.messages.create(
                 model=model_id,
                 max_tokens=900,
-                temperature=0.0,
                 system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": user_prompt}],
             )

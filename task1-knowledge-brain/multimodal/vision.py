@@ -134,7 +134,6 @@ async def process_article_image(
         message = await anthropic_client.messages.create(
             model=model_id,
             max_tokens=350,
-            temperature=0.0,
             messages=[
                 {
                     "role": "user",
