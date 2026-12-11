@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { PROMPT_REVISIONS, PromptRevision } from "../drafting/prompts.js";
 import {
   CustomerEmail,
   DraftOutput,
@@ -148,6 +149,14 @@ export class InboxStore {
         ? `Category '${cat}' carries financial, legal, reputation, or scope commitment risk and always requires human approval.`
         : null;
       insertCat.run(cat, blocked, reason, now);
+    }
+
+    const insertPrompt = this.db.prepare(`
+      INSERT OR IGNORE INTO prompt_revisions (version, problem_statement, instructions, is_active, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    for (const rev of Object.values(PROMPT_REVISIONS)) {
+      insertPrompt.run(rev.version, rev.problemStatement, rev.systemPrompt, rev.version === "v2" ? 1 : 0, now);
     }
   }
 
@@ -431,6 +440,77 @@ export class InboxStore {
     return this.db
       .prepare("SELECT * FROM sent_log ORDER BY sent_at DESC LIMIT ?")
       .all(limit) as Array<Record<string, unknown>>;
+  }
+
+  listPromptRevisions(): Array<PromptRevision & { isActive: boolean; createdAt: string }> {
+    const rows = this.db
+      .prepare("SELECT * FROM prompt_revisions ORDER BY created_at ASC, version ASC")
+      .all() as Array<Record<string, unknown>>;
+    return rows.map((r) => ({
+      version: String(r.version),
+      problemStatement: String(r.problem_statement),
+      systemPrompt: String(r.instructions),
+      isActive: Boolean(r.is_active),
+      createdAt: String(r.created_at),
+    }));
+  }
+
+  getActivePromptRevision(): PromptRevision {
+    const row = this.db
+      .prepare("SELECT * FROM prompt_revisions WHERE is_active = 1 LIMIT 1")
+      .get() as Record<string, unknown> | undefined;
+    if (!row) return PROMPT_REVISIONS.v2;
+    return {
+      version: String(row.version),
+      problemStatement: String(row.problem_statement),
+      systemPrompt: String(row.instructions),
+    };
+  }
+
+  getPromptRevisionByVersion(version: string): PromptRevision | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM prompt_revisions WHERE version = ?")
+      .get(version) as Record<string, unknown> | undefined;
+    if (!row) return undefined;
+    return {
+      version: String(row.version),
+      problemStatement: String(row.problem_statement),
+      systemPrompt: String(row.instructions),
+    };
+  }
+
+  setActivePromptVersion(version: string): PromptRevision {
+    const rev = this.getPromptRevisionByVersion(version);
+    if (!rev) throw new Error(`Unknown prompt version: ${version}`);
+    this.db.prepare("UPDATE prompt_revisions SET is_active = 0").run();
+    this.db.prepare("UPDATE prompt_revisions SET is_active = 1 WHERE version = ?").run(version);
+    return rev;
+  }
+
+  saveLearnedPromptRevision(problemStatement: string, systemPrompt: string): PromptRevision & { isActive: boolean; createdAt: string } {
+    const existing = this.listPromptRevisions();
+    const maxNum = existing.reduce((acc, r) => {
+      const m = /^v(\d+)$/.exec(r.version);
+      return m ? Math.max(acc, Number(m[1])) : acc;
+    }, 2);
+    const nextVersion = `v${maxNum + 1}`;
+    const now = new Date().toISOString();
+
+    this.db.prepare("UPDATE prompt_revisions SET is_active = 0").run();
+    this.db
+      .prepare(`
+        INSERT INTO prompt_revisions (version, problem_statement, instructions, is_active, created_at)
+        VALUES (?, ?, ?, 1, ?)
+      `)
+      .run(nextVersion, problemStatement, systemPrompt, now);
+
+    return {
+      version: nextVersion,
+      problemStatement,
+      systemPrompt,
+      isActive: true,
+      createdAt: now,
+    };
   }
 
   close(): void {

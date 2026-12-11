@@ -120,4 +120,40 @@ export class KnowledgeBrainClient {
 
     return { ok: false, error: lastError };
   }
+
+  async createEscalation(params: {
+    question: string;
+    context?: string;
+    reason: string;
+    requestId?: string;
+  }): Promise<{ ok: boolean; escalationId?: string; error?: string }> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(`${this.baseUrl}/escalations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": this.apiKey,
+          ...(params.requestId ? { "X-Request-ID": params.requestId } : {}),
+        },
+        body: JSON.stringify({
+          question: params.question,
+          context: params.context ?? null,
+          reason: params.reason,
+          retrieved_evidence: [],
+        }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        return { ok: false, error: `HTTP ${resp.status}` };
+      }
+      const data = (await resp.json()) as { escalation_id?: string };
+      return { ok: true, escalationId: data.escalation_id };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }

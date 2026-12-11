@@ -4,8 +4,7 @@ import cors from "cors";
 import express from "express";
 import { z } from "zod";
 import { config } from "./config.js";
-import { generateEmailDraft } from "./drafting/drafter.js";
-import { PROMPT_REVISIONS } from "./drafting/prompts.js";
+import { generateEmailDraft, synthesizePromptFromFeedback } from "./drafting/drafter.js";
 import { CustomerEmailSchema, EmailCategorySchema } from "./email/types.js";
 import { InboxStore } from "./feedback/store.js";
 import { KnowledgeBrainClient } from "./knowledge-client/client.js";
@@ -24,17 +23,16 @@ export function createApp(options?: { dbPath?: string; knowledgeClient?: Knowled
     store.seedEmails(emails);
   }
 
-  let activePromptVersion = config.activePromptVersion;
-
   app.get("/health", async (_req, res) => {
     const kbHealth = await kbClient.health();
     const emails = store.listEmails();
+    const activeRev = store.getActivePromptRevision();
     res.json({
       status: "ok",
       service: "task2-inbox-agent",
       knowledge_brain_reachable: kbHealth.ok,
       email_count: emails.length,
-      active_prompt_version: activePromptVersion,
+      active_prompt_version: activeRev.version,
       anthropic_configured: Boolean(
         config.anthropicApiKey && config.anthropicApiKey !== "your-anthropic-api-key-here"
       ),
@@ -80,11 +78,15 @@ export function createApp(options?: { dbPath?: string; knowledgeClient?: Knowled
     const requestId = `inbox-${crypto.randomUUID().slice(0, 8)}`;
 
     try {
+      const promptRevision = opts.promptVersion
+        ? store.getPromptRevisionByVersion(opts.promptVersion)
+        : store.getActivePromptRevision();
       const result = await generateEmailDraft({
         email,
         knowledgeClient: kbClient,
         model: opts.model,
-        promptVersion: opts.promptVersion || activePromptVersion,
+        promptVersion: promptRevision?.version ?? opts.promptVersion,
+        promptRevision,
         requestId,
       });
 
@@ -167,20 +169,40 @@ export function createApp(options?: { dbPath?: string; knowledgeClient?: Knowled
   });
 
   app.get("/prompts", (_req, res) => {
+    const active = store.getActivePromptRevision();
     res.json({
-      activeVersion: activePromptVersion,
-      revisions: Object.values(PROMPT_REVISIONS),
+      activeVersion: active.version,
+      revisions: store.listPromptRevisions(),
     });
   });
 
   app.post("/prompts/active", (req, res) => {
     const parsed = z.object({ version: z.string() }).safeParse(req.body);
-    if (!parsed.success || !PROMPT_REVISIONS[parsed.data.version]) {
-      res.status(400).json({ detail: "Unknown prompt version" });
+    if (!parsed.success) {
+      res.status(400).json({ detail: "Missing version" });
       return;
     }
-    activePromptVersion = parsed.data.version;
-    res.json({ activeVersion: activePromptVersion });
+    try {
+      const active = store.setActivePromptVersion(parsed.data.version);
+      res.json({ activeVersion: active.version });
+    } catch (err) {
+      res.status(404).json({ detail: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.post("/prompts/learn", async (_req, res) => {
+    try {
+      const currentPrompt = store.getActivePromptRevision();
+      const feedbackRows = store.listFeedbackHistory(50);
+      const learned = await synthesizePromptFromFeedback({ currentPrompt, feedbackRows });
+      const created = store.saveLearnedPromptRevision(learned.problemStatement, learned.systemPrompt);
+      res.json({
+        created,
+        basedOnCount: learned.basedOnCount,
+      });
+    } catch (err) {
+      res.status(400).json({ detail: err instanceof Error ? err.message : String(err) });
+    }
   });
 
   return { app, store };

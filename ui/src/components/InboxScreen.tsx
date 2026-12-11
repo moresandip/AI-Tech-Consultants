@@ -48,6 +48,12 @@ interface AutonomyState {
   lastResetReason: string | null;
 }
 
+interface PromptRevisionInfo {
+  version: string;
+  problemStatement: string;
+  isActive: boolean;
+}
+
 export function InboxScreen({ inboxOnline }: { inboxOnline: boolean }) {
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -57,19 +63,22 @@ export function InboxScreen({ inboxOnline }: { inboxOnline: boolean }) {
   const [correctionReason, setCorrectionReason] = useState("");
   const [autonomy, setAutonomy] = useState<AutonomyState[]>([]);
   const [feedback, setFeedback] = useState<Array<Record<string, unknown>>>([]);
+  const [prompts, setPrompts] = useState<{ activeVersion: string; revisions: PromptRevisionInfo[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: "ok" | "err" | "warn"; text: string } | null>(null);
 
   async function loadAll() {
     try {
-      const [em, aut, fb] = await Promise.all([
+      const [em, aut, fb, pr] = await Promise.all([
         apiJson<EmailRow[]>(`${API.inbox}/emails`),
         apiJson<AutonomyState[]>(`${API.inbox}/autonomy`),
         apiJson<Array<Record<string, unknown>>>(`${API.inbox}/feedback?limit=15`),
+        apiJson<{ activeVersion: string; revisions: PromptRevisionInfo[] }>(`${API.inbox}/prompts`),
       ]);
       setEmails(em);
       setAutonomy(aut);
       setFeedback(fb);
+      setPrompts(pr);
       if (!selectedId && em.length > 0) setSelectedId(em[0].email_id);
     } catch {
       // Handled by inboxOnline pill
@@ -133,6 +142,37 @@ export function InboxScreen({ inboxOnline }: { inboxOnline: boolean }) {
       loadAll();
     } catch (err) {
       setBanner({ type: "err", text: err instanceof Error ? err.message : "Failed to record review" });
+    }
+  }
+
+  async function handleLearnPrompt() {
+    setBanner(null);
+    try {
+      const res = await apiJson<{ created: PromptRevisionInfo; basedOnCount: number }>(
+        `${API.inbox}/prompts/learn`,
+        { method: "POST" }
+      );
+      setBanner({
+        type: "ok",
+        text: `Synthesized prompt ${res.created.version} from ${res.basedOnCount} human edit(s): ${res.created.problemStatement}`,
+      });
+      loadAll();
+    } catch (err) {
+      setBanner({ type: "warn", text: err instanceof Error ? err.message : "Unable to learn prompt" });
+    }
+  }
+
+  async function handleSwitchPrompt(version: string) {
+    setBanner(null);
+    try {
+      await apiJson(`${API.inbox}/prompts/active`, {
+        method: "POST",
+        body: JSON.stringify({ version }),
+      });
+      setBanner({ type: "ok", text: `Switched active Inbox prompt to ${version}.` });
+      loadAll();
+    } catch (err) {
+      setBanner({ type: "err", text: err instanceof Error ? err.message : "Switch failed" });
     }
   }
 
@@ -315,6 +355,35 @@ export function InboxScreen({ inboxOnline }: { inboxOnline: boolean }) {
               </div>
             </div>
           )}
+
+          <div className="card">
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>
+                Prompt Versions {prompts ? `(Active: ${prompts.activeVersion})` : ""}
+              </h3>
+              <button className="btn" disabled={!inboxOnline} onClick={handleLearnPrompt}>
+                Learn from Edits
+              </button>
+            </div>
+            {prompts && (
+              <div>
+                {prompts.revisions.map((r) => (
+                  <div key={r.version} className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                    <div>
+                      <span className="mono"><strong>{r.version}</strong></span>{" "}
+                      {r.isActive && <span className="pill ok">Active</span>}
+                      <div className="muted">{r.problemStatement}</div>
+                    </div>
+                    {!r.isActive && (
+                      <button className="btn" onClick={() => handleSwitchPrompt(r.version)}>
+                        Activate / Rollback
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="card">
             <h3>Recent Feedback & Audit History ({feedback.length})</h3>

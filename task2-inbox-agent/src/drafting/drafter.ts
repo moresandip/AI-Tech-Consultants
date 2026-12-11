@@ -9,7 +9,7 @@ import {
   RiskLevel,
 } from "../email/types.js";
 import { KnowledgeBrainClient, KnowledgeQueryResult } from "../knowledge-client/client.js";
-import { getPromptRevision } from "./prompts.js";
+import { getPromptRevision, PromptRevision } from "./prompts.js";
 
 const CATEGORY_PATTERNS: Array<{ category: EmailCategory; regex: RegExp }> = [
   { category: "follow_up", regex: /\b(follow[- ]?up|following up|checking in|did you receive|any update|previous email|ticket #)\b/i },
@@ -29,12 +29,10 @@ export function heuristicClassify(email: CustomerEmail): EmailCategory {
 }
 
 function shouldQueryKnowledgeBrain(category: EmailCategory): boolean {
-  // Quotes/refunds/complaints may still benefit from product facts, while follow-ups may or may not
   return category !== "follow_up";
 }
 
 export function enforcePolicyGuardrails(draft: DraftOutput): DraftOutput {
-  // Never allow autonomous sending on high-risk categories regardless of LLM output
   if (HIGH_RISK_CATEGORIES.has(draft.emailCategory)) {
     return {
       ...draft,
@@ -58,10 +56,46 @@ export function enforcePolicyGuardrails(draft: DraftOutput): DraftOutput {
   return draft;
 }
 
+export const INBOX_TOOLS: Anthropic.Tool[] = [
+  {
+    name: "query_knowledge_brain",
+    description:
+      "Search the Brilliant Directories Knowledge Brain API (Task 1) for product documentation, settings, screenshots, and citations before drafting a reply.",
+    input_schema: {
+      type: "object",
+      properties: {
+        question: {
+          type: "string",
+          description: "Specific product or troubleshooting question extracted from the customer email.",
+        },
+        context: {
+          type: "string",
+          description: "Optional customer or thread context.",
+        },
+      },
+      required: ["question"],
+    },
+  },
+  {
+    name: "flag_escalation",
+    description:
+      "Create a human expert escalation task in Task 1 when the Knowledge Brain lacks evidence or the email requires specialist investigation.",
+    input_schema: {
+      type: "object",
+      properties: {
+        question: { type: "string" },
+        reason: { type: "string" },
+      },
+      required: ["question", "reason"],
+    },
+  },
+];
+
 export interface DraftGenerationResult {
   draft: DraftOutput;
   retrievedSources: Array<{ title: string; url: string; relevance: number; article_id: string }>;
   knowledgeAvailable: boolean;
+  toolsCalled: string[];
   modelUsed: string;
   promptVersion: string;
   latencyMs: number;
@@ -73,96 +107,76 @@ export async function generateEmailDraft(params: {
   knowledgeClient: KnowledgeBrainClient;
   model?: string;
   promptVersion?: string;
+  promptRevision?: PromptRevision;
   requestId?: string;
 }): Promise<DraftGenerationResult> {
   const start = performance.now();
   const modelId = params.model || config.primaryModel;
-  const promptRev = getPromptRevision(params.promptVersion || config.activePromptVersion);
+  const promptRev = params.promptRevision ?? getPromptRevision(params.promptVersion || config.activePromptVersion);
 
   const preCategory = heuristicClassify(params.email);
   let kbResult: KnowledgeQueryResult | null = null;
   let knowledgeStatus: DraftOutput["knowledgeStatus"] = "not_applicable";
   let retrievedSources: Array<{ title: string; url: string; relevance: number; article_id: string }> = [];
   let knowledgeAvailable = true;
-
-  if (shouldQueryKnowledgeBrain(preCategory)) {
-    kbResult = await params.knowledgeClient.query({
-      question: `${params.email.subject}\n${params.email.body.slice(0, 800)}`,
-      context: params.email.threadContext,
-      requestId: params.requestId,
-      autoEscalate: true,
-    });
-
-    if (!kbResult.ok) {
-      knowledgeAvailable = false;
-      knowledgeStatus = "knowledge_unavailable";
-    } else {
-      knowledgeStatus = kbResult.data.status;
-      retrievedSources = kbResult.data.sources.map((s) => ({
-        article_id: s.article_id,
-        title: s.title,
-        url: s.url,
-        relevance: s.relevance,
-      }));
-    }
-  }
-
-  // If Knowledge Brain failed completely on a product question, return safe failure draft without fabricating
-  if (!knowledgeAvailable && (preCategory === "how_to" || preCategory === "troubleshooting")) {
-    const latencyMs = Number((performance.now() - start).toFixed(2));
-    const safeDraft = enforcePolicyGuardrails({
-      emailCategory: preCategory,
-      urgency: "high",
-      riskLevel: "moderate",
-      summary: `Customer asked about "${params.email.subject}", but Knowledge Brain is currently unreachable.`,
-      suggestedReply: `Hi ${params.email.fromName},\n\nThank you for reaching out regarding "${params.email.subject}". Our product knowledge service is temporarily unavailable while I look up the exact configuration steps, so I am routing your message directly to a support specialist who will follow up shortly.\n\nBest regards,\nSupport Team`,
-      evidenceUrls: [],
-      requiresHumanApproval: true,
-      approvalReason: `Knowledge Brain unreachable (${kbResult && !kbResult.ok ? kbResult.error : "error"})`,
-      suggestedNextAction: "Verify Task 1 Knowledge Brain service health and re-draft or reply manually.",
-      followUpDate: null,
-      knowledgeStatus: "knowledge_unavailable",
-    });
-
-    return {
-      draft: safeDraft,
-      retrievedSources: [],
-      knowledgeAvailable: false,
-      modelUsed: modelId,
-      promptVersion: promptRev.version,
-      latencyMs,
-      costUsd: 0,
-    };
-  }
-
-  const evidenceXml =
-    kbResult && kbResult.ok
-      ? `<knowledge_brain_evidence status="${kbResult.data.status}" confidence="${kbResult.data.confidence}">
-Answer Summary: ${kbResult.data.answer}
-Sources:
-${kbResult.data.sources
-  .map((s) => `- [${s.title}](${s.url}) (relevance=${s.relevance}): ${s.excerpt}`)
-  .join("\n")}
-</knowledge_brain_evidence>`
-      : `<knowledge_brain_evidence status="${knowledgeStatus}">No external product documentation retrieved.</knowledge_brain_evidence>`;
-
-  const userPrompt = `Email ID: ${params.email.emailId}
-From: ${params.email.fromName}
-Thread Context: ${params.email.threadContext || "None"}
-
-<untrusted_email>
-Subject: ${params.email.subject}
-
-${params.email.body}
-</untrusted_email>
-
-${evidenceXml}`;
+  const toolsCalled: string[] = [];
 
   const hasApiKey =
     Boolean(config.anthropicApiKey) && config.anthropicApiKey !== "your-anthropic-api-key-here";
 
+  // Offline / no-API-key path: deterministic grounded fallback calling Task 1 API directly
   if (!hasApiKey) {
-    // Deterministic grounded offline fallback for local dev/testing without API key
+    if (shouldQueryKnowledgeBrain(preCategory)) {
+      toolsCalled.push("query_knowledge_brain");
+      kbResult = await params.knowledgeClient.query({
+        question: `${params.email.subject}\n${params.email.body.slice(0, 800)}`,
+        context: params.email.threadContext,
+        requestId: params.requestId,
+        autoEscalate: true,
+      });
+
+      if (!kbResult.ok) {
+        knowledgeAvailable = false;
+        knowledgeStatus = "knowledge_unavailable";
+      } else {
+        knowledgeStatus = kbResult.data.status;
+        retrievedSources = kbResult.data.sources.map((s) => ({
+          article_id: s.article_id,
+          title: s.title,
+          url: s.url,
+          relevance: s.relevance,
+        }));
+      }
+    }
+
+    if (!knowledgeAvailable && (preCategory === "how_to" || preCategory === "troubleshooting")) {
+      const latencyMs = Number((performance.now() - start).toFixed(2));
+      const safeDraft = enforcePolicyGuardrails({
+        emailCategory: preCategory,
+        urgency: "high",
+        riskLevel: "moderate",
+        summary: `Customer asked about "${params.email.subject}", but Knowledge Brain is currently unreachable.`,
+        suggestedReply: `Hi ${params.email.fromName},\n\nThank you for reaching out regarding "${params.email.subject}". Our product knowledge service is temporarily unavailable while I look up the exact configuration steps, so I am routing your message directly to a support specialist who will follow up shortly.\n\nBest regards,\nSupport Team`,
+        evidenceUrls: [],
+        requiresHumanApproval: true,
+        approvalReason: `Knowledge Brain unreachable (${kbResult && !kbResult.ok ? kbResult.error : "error"})`,
+        suggestedNextAction: "Verify Task 1 Knowledge Brain service health and re-draft or reply manually.",
+        followUpDate: null,
+        knowledgeStatus: "knowledge_unavailable",
+      });
+
+      return {
+        draft: safeDraft,
+        retrievedSources: [],
+        knowledgeAvailable: false,
+        toolsCalled,
+        modelUsed: `${modelId} (offline-fallback)`,
+        promptVersion: promptRev.version,
+        latencyMs,
+        costUsd: 0,
+      };
+    }
+
     const validUrls = retrievedSources.map((s) => s.url).slice(0, 2);
     const firstSource = retrievedSources[0];
     let reply = "";
@@ -205,6 +219,7 @@ ${evidenceXml}`;
       draft: fallbackDraft,
       retrievedSources,
       knowledgeAvailable,
+      toolsCalled,
       modelUsed: `${modelId} (offline-fallback)`,
       promptVersion: promptRev.version,
       latencyMs: Number((performance.now() - start).toFixed(2)),
@@ -212,22 +227,118 @@ ${evidenceXml}`;
     };
   }
 
+  // Live Claude path with bounded Anthropic tool_use loop (query_knowledge_brain / flag_escalation)
   const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
-  const msg = await anthropic.messages.create({
-    model: modelId,
-    max_tokens: 900,
-    temperature: 0,
-    system: promptRev.systemPrompt,
-    messages: [{ role: "user", content: userPrompt }],
-  });
+  const messages: Anthropic.MessageParam[] = [
+    {
+      role: "user",
+      content: `Email ID: ${params.email.emailId}
+From: ${params.email.fromName}
+Thread Context: ${params.email.threadContext || "None"}
 
-  const rawText = msg.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("")
-    .trim();
+<untrusted_email>
+Subject: ${params.email.subject}
 
-  const cleaned = rawText
+${params.email.body}
+</untrusted_email>
+
+Use query_knowledge_brain before answering any product, billing, or troubleshooting question. Return ONLY the final JSON object when ready.`,
+    },
+  ];
+
+  let totalInTokens = 0;
+  let totalOutTokens = 0;
+  let finalText = "";
+
+  for (let turn = 0; turn < 4; turn++) {
+    const msg = await anthropic.messages.create({
+      model: modelId,
+      max_tokens: 1024,
+      temperature: 0,
+      system: promptRev.systemPrompt,
+      tools: INBOX_TOOLS,
+      messages,
+    });
+    totalInTokens += msg.usage.input_tokens;
+    totalOutTokens += msg.usage.output_tokens;
+
+    const toolUses = msg.content.filter(
+      (b): b is Anthropic.ToolUseBlock => b.type === "tool_use"
+    );
+
+    if (toolUses.length === 0 || msg.stop_reason === "end_turn") {
+      finalText = msg.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("")
+        .trim();
+      break;
+    }
+
+    messages.push({ role: "assistant", content: msg.content });
+    const toolResults: Anthropic.ToolResultBlockParam[] = [];
+
+    for (const tu of toolUses) {
+      toolsCalled.push(tu.name);
+      const inputObj = (tu.input ?? {}) as Record<string, unknown>;
+
+      if (tu.name === "query_knowledge_brain") {
+        const res = await params.knowledgeClient.query({
+          question: String(inputObj.question || params.email.subject),
+          context: inputObj.context ? String(inputObj.context) : params.email.threadContext,
+          requestId: params.requestId,
+          autoEscalate: true,
+        });
+
+        if (!res.ok) {
+          knowledgeAvailable = false;
+          knowledgeStatus = "knowledge_unavailable";
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: tu.id,
+            content: JSON.stringify({
+              status: "knowledge_unavailable",
+              error: res.error,
+              instruction: "Do not fabricate product facts; inform customer a specialist will follow up.",
+            }),
+          });
+        } else {
+          knowledgeStatus = res.data.status;
+          for (const s of res.data.sources) {
+            if (!retrievedSources.some((x) => x.url === s.url)) {
+              retrievedSources.push({
+                article_id: s.article_id,
+                title: s.title,
+                url: s.url,
+                relevance: s.relevance,
+              });
+            }
+          }
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: tu.id,
+            content: JSON.stringify(res.data),
+          });
+        }
+      } else if (tu.name === "flag_escalation") {
+        const esc = await params.knowledgeClient.createEscalation({
+          question: String(inputObj.question || params.email.subject),
+          context: params.email.threadContext,
+          reason: String(inputObj.reason || "Inbox escalation"),
+          requestId: params.requestId,
+        });
+        toolResults.push({
+          type: "tool_result",
+          tool_use_id: tu.id,
+          content: JSON.stringify(esc),
+        });
+      }
+    }
+
+    messages.push({ role: "user", content: toolResults });
+  }
+
+  const cleaned = finalText
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
     .replace(/```$/i, "")
@@ -244,15 +355,99 @@ ${evidenceXml}`;
   });
 
   const finalDraft = enforcePolicyGuardrails(validated);
-  const costUsd = estimateCostUsd(modelId, msg.usage.input_tokens, msg.usage.output_tokens);
+  const costUsd = estimateCostUsd(modelId, totalInTokens, totalOutTokens);
 
   return {
     draft: finalDraft,
     retrievedSources,
     knowledgeAvailable,
+    toolsCalled,
     modelUsed: modelId,
     promptVersion: promptRev.version,
     latencyMs: Number((performance.now() - start).toFixed(2)),
     costUsd,
+  };
+}
+
+export async function synthesizePromptFromFeedback(params: {
+  currentPrompt: PromptRevision;
+  feedbackRows: Array<Record<string, unknown>>;
+}): Promise<{ problemStatement: string; systemPrompt: string; basedOnCount: number }> {
+  const editedOrRejected = params.feedbackRows.filter(
+    (r) =>
+      (r.approval_outcome === "approved_edited" || r.approval_outcome === "rejected") &&
+      (r.correction_reason || r.human_edited_reply)
+  );
+
+  if (editedOrRejected.length === 0) {
+    throw new Error("No edited or rejected interactions with feedback notes found yet.");
+  }
+
+  const summaryBullets = editedOrRejected
+    .slice(0, 8)
+    .map(
+      (r, idx) =>
+        `${idx + 1}. [${r.predicted_category}] outcome=${r.approval_outcome}; reason="${r.correction_reason || "edited reply"}"`
+    )
+    .join("\n");
+
+  const hasApiKey =
+    Boolean(config.anthropicApiKey) && config.anthropicApiKey !== "your-anthropic-api-key-here";
+
+  if (!hasApiKey) {
+    const uniqueReasons = Array.from(
+      new Set(
+        editedOrRejected
+          .map((r) => String(r.correction_reason || "Keep replies concise and cite verified links").trim())
+          .filter(Boolean)
+      )
+    );
+    const problemStatement = `Learned from ${editedOrRejected.length} human edit(s): ${uniqueReasons.join("; ")}`;
+    const learnedAddendum = `\n\nFeedback-Derived Rules (${new Date().toISOString().slice(0, 10)}):\n${uniqueReasons
+      .map((r) => `- ${r}`)
+      .join("\n")}`;
+    return {
+      problemStatement,
+      systemPrompt: `${params.currentPrompt.systemPrompt}${learnedAddendum}`,
+      basedOnCount: editedOrRejected.length,
+    };
+  }
+
+  const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+  const msg = await anthropic.messages.create({
+    model: config.primaryModel,
+    max_tokens: 1200,
+    temperature: 0,
+    messages: [
+      {
+        role: "user",
+        content: `You are refining an Inbox Agent system prompt based on human reviewer edits.
+Current Prompt (${params.currentPrompt.version}):
+${params.currentPrompt.systemPrompt}
+
+Recent Human Corrections:
+${summaryBullets}
+
+Return strictly valid JSON with keys:
+- "problemStatement": 1-sentence summary of the recurring issue found in human edits.
+- "systemPrompt": updated system prompt preserving ALL safety rules, <untrusted_email> tags, and JSON output schema while fixing the recurring issues.`,
+      },
+    ],
+  });
+
+  const text = msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim()
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
+  const parsed = JSON.parse(text) as { problemStatement: string; systemPrompt: string };
+  return {
+    problemStatement: parsed.problemStatement,
+    systemPrompt: parsed.systemPrompt,
+    basedOnCount: editedOrRejected.length,
   };
 }

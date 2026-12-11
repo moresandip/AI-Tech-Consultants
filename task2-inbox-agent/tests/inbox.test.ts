@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { generateEmailDraft } from "../src/drafting/drafter.js";
+import { generateEmailDraft, synthesizePromptFromFeedback } from "../src/drafting/drafter.js";
 import { CustomerEmail } from "../src/email/types.js";
 import { InboxStore, isDraftUnedited, redactPii } from "../src/feedback/store.js";
 import { KnowledgeBrainClient } from "../src/knowledge-client/client.js";
@@ -136,4 +136,63 @@ test("Task 2 fails safely without fabricating when Knowledge Brain is unreachabl
   assert.equal(res.draft.knowledgeStatus, "knowledge_unavailable");
   assert.equal(res.draft.requiresHumanApproval, true);
   assert.match(res.draft.suggestedReply, /temporarily unavailable|specialist/i);
+});
+
+test("Feedback learning creates versioned prompt revision and supports rollback", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-learn-"));
+  const store = new InboxStore(path.join(tmpDir, "learn.db"));
+
+  const email: CustomerEmail = {
+    emailId: "L-001",
+    fromName: "Sam",
+    fromEmail: "sam@example.com",
+    subject: "Logo",
+    body: "How do I resize the header logo?",
+    receivedAt: new Date().toISOString(),
+  };
+  store.seedEmails([email]);
+  store.saveInteraction({
+    interactionId: "int-l1",
+    email,
+    draft: {
+      emailCategory: "how_to",
+      urgency: "normal",
+      riskLevel: "low",
+      summary: "Logo resize",
+      suggestedReply: "Long draft...",
+      evidenceUrls: [],
+      requiresHumanApproval: false,
+      approvalReason: "Low risk",
+      suggestedNextAction: "Send",
+      followUpDate: null,
+      knowledgeStatus: "answered",
+    },
+    retrievedSources: [],
+    model: "claude-sonnet-5-5",
+    promptVersion: "v2",
+    latencyMs: 50,
+    costUsd: 0,
+  });
+  store.recordReview({
+    interactionId: "int-l1",
+    action: "edit",
+    finalReply: "Go to Design Settings -> General and set Logo Max Height to 65px.",
+    correctionReason: "Include exact pixel setting from screenshot and keep under 3 sentences",
+  });
+
+  const current = store.getActivePromptRevision();
+  assert.equal(current.version, "v2");
+
+  const learned = await synthesizePromptFromFeedback({
+    currentPrompt: current,
+    feedbackRows: store.listFeedbackHistory(10),
+  });
+  const created = store.saveLearnedPromptRevision(learned.problemStatement, learned.systemPrompt);
+  assert.equal(created.version, "v3");
+  assert.equal(store.getActivePromptRevision().version, "v3");
+
+  // Rollback back to v2
+  store.setActivePromptVersion("v2");
+  assert.equal(store.getActivePromptRevision().version, "v2");
+  store.close();
 });
