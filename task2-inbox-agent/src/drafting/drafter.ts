@@ -109,6 +109,7 @@ export async function generateEmailDraft(params: {
   promptVersion?: string;
   promptRevision?: PromptRevision;
   requestId?: string;
+  apiKey?: string;
 }): Promise<DraftGenerationResult> {
   const start = performance.now();
   const modelId = params.model || config.primaryModel;
@@ -121,8 +122,9 @@ export async function generateEmailDraft(params: {
   let knowledgeAvailable = true;
   const toolsCalled: string[] = [];
 
+  const resolvedApiKey = params.apiKey !== undefined ? params.apiKey : config.anthropicApiKey;
   const hasApiKey =
-    Boolean(config.anthropicApiKey) && config.anthropicApiKey !== "your-anthropic-api-key-here";
+    Boolean(resolvedApiKey) && resolvedApiKey !== "your-anthropic-api-key-here";
 
   // Offline / no-API-key path: deterministic grounded fallback calling Task 1 API directly
   if (!hasApiKey) {
@@ -228,7 +230,7 @@ export async function generateEmailDraft(params: {
   }
 
   // Live Claude path with bounded Anthropic tool_use loop (query_knowledge_brain / flag_escalation)
-  const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+  const anthropic = new Anthropic({ apiKey: resolvedApiKey });
   const messages: Anthropic.MessageParam[] = [
     {
       role: "user",
@@ -372,6 +374,7 @@ Use query_knowledge_brain before answering any product, billing, or troubleshoot
 export async function synthesizePromptFromFeedback(params: {
   currentPrompt: PromptRevision;
   feedbackRows: Array<Record<string, unknown>>;
+  apiKey?: string;
 }): Promise<{ problemStatement: string; systemPrompt: string; basedOnCount: number }> {
   const editedOrRejected = params.feedbackRows.filter(
     (r) =>
@@ -391,8 +394,9 @@ export async function synthesizePromptFromFeedback(params: {
     )
     .join("\n");
 
+  const resolvedApiKey = params.apiKey !== undefined ? params.apiKey : config.anthropicApiKey;
   const hasApiKey =
-    Boolean(config.anthropicApiKey) && config.anthropicApiKey !== "your-anthropic-api-key-here";
+    Boolean(resolvedApiKey) && resolvedApiKey !== "your-anthropic-api-key-here";
 
   if (!hasApiKey) {
     const uniqueReasons = Array.from(
@@ -413,7 +417,7 @@ export async function synthesizePromptFromFeedback(params: {
     };
   }
 
-  const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+  const anthropic = new Anthropic({ apiKey: resolvedApiKey });
   const msg = await anthropic.messages.create({
     model: config.primaryModel,
     max_tokens: 1200,

@@ -127,6 +127,7 @@ def test_seed_retrieval_deactivation_and_rollback(tmp_path: Path):
 def test_api_query_and_escalation_flow(tmp_path: Path):
     from app.config import get_settings
     test_settings = Settings(
+        anthropic_api_key="",
         db_path=tmp_path / "api_test.db",
         images_dir=tmp_path / "images",
         seed_file=Path(__file__).resolve().parents[1] / "data" / "seed_articles.json",

@@ -130,6 +130,7 @@ test("Task 2 fails safely without fabricating when Knowledge Brain is unreachabl
       receivedAt: new Date().toISOString(),
     },
     knowledgeClient: downClient,
+    apiKey: "",
   });
 
   assert.equal(res.knowledgeAvailable, false);
@@ -186,6 +187,7 @@ test("Feedback learning creates versioned prompt revision and supports rollback"
   const learned = await synthesizePromptFromFeedback({
     currentPrompt: current,
     feedbackRows: store.listFeedbackHistory(10),
+    apiKey: "",
   });
   const created = store.saveLearnedPromptRevision(learned.problemStatement, learned.systemPrompt);
   assert.equal(created.version, "v3");
