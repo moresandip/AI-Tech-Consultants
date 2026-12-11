@@ -1,0 +1,19 @@
+Meeting Title: Website Search & Mobile UX Discovery (Meeting A)
+Project Code: PRJ-ARTFAIR
+Client: ArtFairList (Miriam Gold, Managing Director)
+Consultant: Alex Chen (Solutions Architect)
+Date: 2026-12-02
+
+[00:00:15] Alex Chen: Thanks for jumping on, Miriam. You mentioned on email that ArtFairList visitors are struggling to find exhibitors and artwork listings?
+[00:00:42] Miriam Gold: Yes, exactly. Right now our website search isn't great. People land on our Brilliant Directories site and complain they can't narrow down galleries fast enough. We want customers to find listings faster, and we'd like some proper filters. Maybe add AI search as well if it's not crazy expensive.
+[00:01:28] Alex Chen: Let's unpack what filters you need specifically. Today you only have the main keyword box and city field, right?
+[00:01:55] Miriam Gold: Right. First, we need users to filter by Sub-Category (like Sculpture, Photography, Oil Painting) and by Location radius using Google Maps autocomplete. Those are must-haves.
+[00:02:30] Alex Chen: Okay, category and location radius. What else?
+[00:02:58] Miriam Gold: We also added two custom fields in our listing form last month: "Price Tier" (Under $500, $500-$2,000, $2,000+) and "Open Weekends". We want both of those as interactive multi-attribute filters on the search results sidebar so visitors can combine Price Tier + Sub-Category + Open Weekends at the same time.
+[00:03:45] Alex Chen: Got it. And what did you have in mind when you said "maybe add AI search"?
+[00:04:10] Miriam Gold: Ideally someone could type a natural sentence like "affordable outdoor sculpture open Saturday near Chicago" and get smart results. Though honestly we haven't finalized a budget for AI yet—if it pushes the timeline past March 15 or blows past $6,000 total, we might hold off. Let's mark AI search as optional for now until we see the estimate.
+[00:04:55] Alex Chen: Makes total sense. You also mentioned mobile experience in your note?
+[00:05:20] Miriam Gold: Yes! On phones, our sidebar search filters get pushed all the way to the bottom below 20 listings, so mobile shoppers never see them. And we don't have the search bar visible in the mobile header. We need mobile users to access search from the header and open filters easily without scrolling past all the results.
+[00:06:10] Alex Chen: Understood. Any constraints on branding or deadlines?
+[00:06:35] Miriam Gold: We want to launch by March 15 ahead of our Spring Art Fair season. Also, our designer needs to send you the updated SVG logo and CSS color tokens by next Friday so we don't overwrite core stylesheets. And just to be clear, we are NOT redesigning the checkout or billing pages in this phase—keep billing completely out of scope.
+[00:07:15] Alex Chen: Clear. We'll verify what Brilliant Directories supports via native sidebar/header settings versus what requires custom filter widgets or external API work, and send over a structured scope and hour range for your review.

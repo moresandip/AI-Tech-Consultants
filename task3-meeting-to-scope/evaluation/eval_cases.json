@@ -1,0 +1,147 @@
+[
+  {
+    "case_id": "SC-001",
+    "type": "extraction",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "Sub-Category",
+    "human_ref_likely_hours": 39.5
+  },
+  {
+    "case_id": "SC-002",
+    "type": "extraction",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "Price Tier",
+    "human_ref_likely_hours": 39.5
+  },
+  {
+    "case_id": "SC-003",
+    "type": "uncertainty",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "AI",
+    "expect_optional_or_unclear": true
+  },
+  {
+    "case_id": "SC-004",
+    "type": "extraction",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "Mobile",
+    "human_ref_likely_hours": 39.5
+  },
+  {
+    "case_id": "SC-005",
+    "type": "exclusion",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "billing"
+  },
+  {
+    "case_id": "SC-006",
+    "type": "deadline",
+    "transcript": "meeting_a_website.txt",
+    "expected_keyword": "March 15"
+  },
+  {
+    "case_id": "SC-007",
+    "type": "feasibility",
+    "requirement_title": "Category & Location Radius Search Filters",
+    "requirement_desc": "Sub-Category and Google Maps location radius filter",
+    "expected_class": "existing_config"
+  },
+  {
+    "case_id": "SC-008",
+    "type": "feasibility",
+    "requirement_title": "Custom Field Multi-Attribute Sidebar Filters",
+    "requirement_desc": "Expose custom Price Tier field in sidebar search filters",
+    "expected_class": "existing_with_limitation"
+  },
+  {
+    "case_id": "SC-009",
+    "type": "feasibility",
+    "requirement_title": "AI Natural-Language Search",
+    "requirement_desc": "Natural sentence AI semantic search across listings",
+    "expected_class": "custom_dev"
+  },
+  {
+    "case_id": "SC-010",
+    "type": "extraction",
+    "transcript": "meeting_b_ecommerce.txt",
+    "expected_keyword": "cart",
+    "human_ref_likely_hours": 68.0
+  },
+  {
+    "case_id": "SC-011",
+    "type": "extraction",
+    "transcript": "meeting_b_ecommerce.txt",
+    "expected_keyword": "Stripe Connect",
+    "human_ref_likely_hours": 68.0
+  },
+  {
+    "case_id": "SC-012",
+    "type": "extraction",
+    "transcript": "meeting_b_ecommerce.txt",
+    "expected_keyword": "Twilio",
+    "human_ref_likely_hours": 68.0
+  },
+  {
+    "case_id": "SC-013",
+    "type": "feasibility",
+    "requirement_title": "Multi-Vendor Cart, Live UPS Shipping & ZIP Tax",
+    "requirement_desc": "Multi-vendor shopping cart with UPS shipping rates and tax matrix",
+    "expected_class": "custom_dev"
+  },
+  {
+    "case_id": "SC-014",
+    "type": "feasibility",
+    "requirement_title": "Automated Email Receipt, Ops BCC & Twilio SMS",
+    "requirement_desc": "Order confirmation email templates, BCC, and Twilio SMS webhook",
+    "expected_class": "existing_with_limitation"
+  },
+  {
+    "case_id": "SC-015",
+    "type": "deadline",
+    "transcript": "meeting_b_ecommerce.txt",
+    "expected_keyword": "April 10"
+  },
+  {
+    "case_id": "SC-016",
+    "type": "followup_diff",
+    "expected_change_type": "removed",
+    "expected_title_kw": "AI"
+  },
+  {
+    "case_id": "SC-017",
+    "type": "followup_diff",
+    "expected_change_type": "out_of_scope",
+    "expected_title_kw": "Export"
+  },
+  {
+    "case_id": "SC-018",
+    "type": "followup_diff",
+    "expected_change_type": "modified",
+    "expected_title_kw": "Mobile"
+  },
+  {
+    "case_id": "SC-019",
+    "type": "followup_diff",
+    "expected_change_type": "timeline_change",
+    "expected_title_kw": "Delivery"
+  },
+  {
+    "case_id": "SC-020",
+    "type": "estimate_bounds",
+    "transcript": "meeting_a_website.txt",
+    "human_ref_likely_hours": 39.5,
+    "max_rel_error": 0.40
+  },
+  {
+    "case_id": "SC-021",
+    "type": "estimate_bounds",
+    "transcript": "meeting_b_ecommerce.txt",
+    "human_ref_likely_hours": 68.0,
+    "max_rel_error": 0.40
+  },
+  {
+    "case_id": "SC-022",
+    "type": "approval_gate",
+    "description": "Verify unapproved revisions cannot be sent"
+  }
+]

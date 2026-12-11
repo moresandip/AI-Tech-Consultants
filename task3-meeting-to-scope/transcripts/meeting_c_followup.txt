@@ -1,0 +1,15 @@
+Meeting Title: ArtFairList Follow-Up & Scope Revision (Meeting C)
+Project Code: PRJ-ARTFAIR
+Client: ArtFairList (Miriam Gold, Managing Director)
+Consultant: Alex Chen (Solutions Architect)
+Date: 2026-12-06
+
+[00:00:18] Miriam Gold: Hi Alex, thanks for sending the approved baseline scope from Meeting A. After reviewing with our board yesterday, we need to make a few changes before kickoff.
+[00:00:45] Alex Chen: Go ahead, I have the approved baseline open right here.
+[00:01:10] Miriam Gold: First, let's REMOVE the AI natural-language semantic search requirement completely. The board wants to keep Phase 1 lean and predictable.
+[00:01:40] Alex Chen: Got it—removing the AI natural-language search deliverable. Anything else?
+[00:02:05] Miriam Gold: Second, on mobile search behavior: instead of a basic collapsible filter toggle, we want a sticky bottom floating "Filter" button on mobile screens that opens a full-screen slide-up drawer with instant result count badges before applying. Let's update the mobile UX requirement to specify that slide-up drawer.
+[00:02:55] Alex Chen: Okay, that replaces the simpler mobile toggle with custom frontend drawer state and live count preview.
+[00:03:20] Miriam Gold: Third, we have a brand-new requirement: art curators asked for a "Save Search & Export Results to CSV/PDF" button on the search results page so logged-in VIP members can export up to 100 matching gallery listings.
+[00:04:05] Alex Chen: Since Save Search & CSV/PDF Export wasn't in our approved Meeting A baseline, I'll flag that as an out-of-scope addition for separate estimation and sign-off. Any timeline changes?
+[00:04:30] Miriam Gold: Yes—our Spring Art Fair preview moved up! We now need everything live by February 20 instead of March 15. Let us know how removing AI search vs adding the slide-up drawer and export impacts hours and whether Feb 20 is realistic.

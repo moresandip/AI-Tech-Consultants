@@ -1,0 +1,15 @@
+Meeting Title: E-Commerce Checkout & Order Notifications Scoping (Meeting B)
+Project Code: PRJ-EQUIPRENTAL
+Client: EquipRentalPro (Greg Wallace, Operations Lead)
+Consultant: Alex Chen (Solutions Architect)
+Date: 2026-12-03
+
+[00:00:12] Greg Wallace: Hey Alex. We run an equipment rental directory on Brilliant Directories and we're trying to expand into actual online checkout.
+[00:00:40] Alex Chen: Walk me through what happens at checkout today versus what you want.
+[00:01:05] Greg Wallace: Today members just pay for directory subscription plans via Stripe. Now we want buyers to add equipment items from multiple different rental vendors into a single shopping cart, calculate live UPS shipping rates by ZIP code, and charge local sales tax automatically.
+[00:01:52] Alex Chen: Multi-vendor cart with live UPS shipping rates and ZIP tax calculation—that's substantially different from single-membership checkout. Are you also splitting payouts to vendors?
+[00:02:20] Greg Wallace: Yes, we want Stripe Connect split payouts where we keep a 10% platform fee and route 90% to the vendor's connected Stripe account. We haven't created a Stripe Connect platform account yet, and we're not sure if Brilliant Directories supports Stripe Connect natively or if we can run Authorize.net at the same time as Stripe for cards.
+[00:03:05] Alex Chen: Good question—we'll verify Brilliant Directories' payment gateway rules and Stripe Connect support in our documentation. What about order notifications?
+[00:03:35] Greg Wallace: When an order is paid, we want an automated email receipt sent to the buyer, a BCC copy to our internal ops inbox, and an instant SMS text alert sent to the vendor's phone number via Twilio so they prep the gear right away.
+[00:04:18] Alex Chen: Okay: email receipt, internal BCC, and Twilio SMS via webhook or integration. Do you have an existing Twilio account and UPS API credentials?
+[00:04:45] Greg Wallace: Not yet—we'll need to apply for those on our side. Target launch is April 10, and we must make sure we don't break existing recurring member billing while adding this.
