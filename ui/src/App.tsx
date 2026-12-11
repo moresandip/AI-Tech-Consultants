@@ -28,8 +28,12 @@ export function App() {
       setHealth({ kb, inbox, scope });
     }
     pollHealth();
-    const timer = setInterval(pollHealth, 8000);
-    return () => clearInterval(timer);
+    const fastTimer = setTimeout(pollHealth, 2000);
+    const timer = setInterval(pollHealth, 5000);
+    return () => {
+      clearTimeout(fastTimer);
+      clearInterval(timer);
+    };
   }, []);
 
   return (
