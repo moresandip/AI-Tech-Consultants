@@ -1,0 +1,319 @@
+[
+  {
+    "article_id": "bd-5000567728",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/5000567728-how-do-i-cancel-payment-subscriptions-orders",
+    "title": "How to Cancel Payment Subscriptions & Refund Member Payments",
+    "lastmod": "2026-12-01T08:00:00+00:00",
+    "content_hash": "seed-bd-5000567728-v1",
+    "sections": [
+      {
+        "heading": "Overview",
+        "level": 2,
+        "text": "An admin can end (cancel) a member's subscription from three places in the admin area: Finance -> Transaction History, the member's Payment History -> Subscriptions tab, or the member's Payment History -> Transactions tab. Ending a subscription stops all future payments and cancels unpaid invoices. Important: ending a subscription does not deactivate the member's account; an admin must manually change the member's status to remove them from the front end.",
+        "image_ids": []
+      },
+      {
+        "heading": "Transaction History",
+        "level": 2,
+        "text": "1. In the admin area, go to Finance -> Transaction History.\n2. Search for the member by name or ID in the Search User Name or ID # field, then open the tab holding the invoice (Payments Received, Upcoming Payments, Past Due, Refunded, or Stopped).\n3. Hover over Actions on the invoice row and click End Subscription.\n4. In Confirm End Subscription, optionally enter a Reason for cancelling (up to 1,000 plain-text characters; emoji not supported) and click Yes, continue.",
+        "image_ids": ["img-bd-5000567728-tx"]
+      },
+      {
+        "heading": "Issuing a Refund",
+        "level": 2,
+        "text": "To refund a paid invoice, open My Members -> Search Members -> Actions -> Payment History -> Transactions tab (or Finance -> Transaction History -> Payments Received), hover over Actions on the paid invoice, and click Refund Payment. Note: Brilliant Directories triggers the refund via the connected payment gateway (e.g., Stripe); gateway processing times and company refund policy terms apply.",
+        "image_ids": ["img-bd-5000567728-refund"]
+      }
+    ],
+    "images": [
+      {
+        "image_id": "img-bd-5000567728-tx",
+        "url": "https://s3.amazonaws.com/cdn.freshdesk.com/data/helpdesk/attachments/production/12186415526/original/6ia92V_iAr9stLWFZGKpJ-Igx1mBxwfjjg.png",
+        "alt_text": "Transaction History search field and the five invoice tabs",
+        "section_heading": "Transaction History",
+        "nearby_text": "Search for the member by name or ID and open one of the five invoice tabs.",
+        "vision_description": "Screenshot of Finance -> Transaction History showing the 'Search User Name or ID #' input box, date range picker, and five horizontal status tabs labeled 'Payments Received', 'Upcoming Payments', 'Past Due', 'Refunded', and 'Stopped'. Each row has an 'Actions' dropdown on the right."
+      },
+      {
+        "image_id": "img-bd-5000567728-refund",
+        "url": "https://s3.amazonaws.com/cdn.freshdesk.com/data/helpdesk/attachments/production/12186358469/original/e9IK4SZ9OfDUiS898iCeaJQUdNh4Wslpzw.png",
+        "alt_text": "Invoice Actions menu with Refund Payment highlighted",
+        "section_heading": "Issuing a Refund",
+        "nearby_text": "Open Actions on a paid invoice and click Refund Payment.",
+        "vision_description": "Screenshot of the expanded Actions menu on a paid invoice showing options: 'View Invoice', 'Refund Payment', 'End Subscription', and 'Mark as Unpaid'. A warning badge notes 'Limit: 1000 characters' inside the cancellation reason modal."
+      }
+    ]
+  },
+  {
+    "article_id": "bd-1200000101",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000101-how-to-upload-and-change-website-logo",
+    "title": "How to Upload or Change Your Website Logo",
+    "lastmod": "2026-11-18T10:00:00+00:00",
+    "content_hash": "seed-bd-1200000101-v1",
+    "sections": [
+      {
+        "heading": "Uploading a Header Logo",
+        "level": 2,
+        "text": "1. Log into the Admin Dashboard and navigate to Settings -> Design Settings.\n2. Click the General tab and scroll to the Website Logo / Brand Images section.\n3. Upload a PNG, JPG, or SVG file using the Choose File / Upload Logo button.\n4. Recommended dimensions shown in the design panel are up to 350px wide by 80px tall with a transparent background for PNGs.\n5. Click Save Changes at the bottom right. Clear the website cache via Settings -> General Settings if the old logo remains cached.",
+        "image_ids": ["img-bd-1200000101-logo"]
+      },
+      {
+        "heading": "Favicon and Social Share Logo",
+        "level": 2,
+        "text": "In the same Settings -> Design Settings -> General tab, you can upload a 32x32 or 64x64 Favicon and a Default Social Share Image (recommended 1200x630px) used when pages are shared on Facebook or LinkedIn.",
+        "image_ids": []
+      }
+    ],
+    "images": [
+      {
+        "image_id": "img-bd-1200000101-logo",
+        "url": "https://support.brilliantdirectories.com/helpdesk/attachments/logo-design-settings.png",
+        "alt_text": "Design Settings General tab Website Logo upload box",
+        "section_heading": "Uploading a Header Logo",
+        "nearby_text": "Settings -> Design Settings -> General tab Website Logo upload.",
+        "vision_description": "Screenshot of Settings -> Design Settings -> General showing the 'Website Logo' upload dropzone, a toggle labeled 'Logo Max Height (px)' defaulting to '65', a 'Favicon' uploader, and a green 'Save Changes' button at the top right."
+      }
+    ]
+  },
+  {
+    "article_id": "bd-1200000202",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000202-payment-gateways-stripe-paypal-setup",
+    "title": "Connecting Payment Gateways (Stripe, PayPal, Authorize.net)",
+    "lastmod": "2026-11-28T12:00:00+00:00",
+    "content_hash": "seed-bd-1200000202-v1",
+    "sections": [
+      {
+        "heading": "Supported Payment Gateways",
+        "level": 2,
+        "text": "Brilliant Directories natively supports Stripe, PayPal Standard / Express, Authorize.net, 2Checkout, and Razorpay (depending on plan and region). Only one primary credit card gateway can be active at a time for recurring membership billing, though PayPal can optionally be enabled alongside Stripe as a secondary checkout method.",
+        "image_ids": []
+      },
+      {
+        "heading": "Configuring Stripe API Keys and Webhooks",
+        "level": 2,
+        "text": "1. Navigate to Finance -> Payment Settings.\n2. Select Stripe from the Active Payment Gateway dropdown.\n3. Enter your Publishable Key and Secret Key from the Stripe Dashboard (ensure Live mode keys are used in production, not pk_test_/sk_test_).\n4. Copy the Webhook Endpoint URL displayed in Brilliant Directories and add it inside Stripe -> Developers -> Webhooks listening for invoice.payment_succeeded, invoice.payment_failed, and customer.subscription.deleted.\n5. Click Save Settings and run a $1 live test transaction or Stripe Test Mode verification.",
+        "image_ids": ["img-bd-1200000202-stripe"]
+      },
+      {
+        "heading": "Troubleshooting Failed Gateway Payments",
+        "level": 2,
+        "text": "Common causes for sudden payment integration failures include: expired or rolled Stripe Secret Keys, Test Mode still toggled ON, missing Webhook Signing Secret, or SSL certificate expiration on the domain. Check Finance -> Payment Settings -> Gateway Logs for the exact API error code returned by the processor.",
+        "image_ids": []
+      }
+    ],
+    "images": [
+      {
+        "image_id": "img-bd-1200000202-stripe",
+        "url": "https://support.brilliantdirectories.com/helpdesk/attachments/stripe-payment-settings.png",
+        "alt_text": "Finance Payment Settings Stripe configuration screen",
+        "section_heading": "Configuring Stripe API Keys and Webhooks",
+        "nearby_text": "Enter Publishable Key, Secret Key, and copy Webhook URL.",
+        "vision_description": "Screenshot of Finance -> Payment Settings displaying the 'Active Payment Gateway' dropdown set to 'Stripe', text inputs for 'Publishable API Key', 'Secret API Key', 'Webhook Signing Secret', and a radio toggle labeled 'Gateway Mode: Test / Live' currently set to 'Live'."
+      }
+    ]
+  },
+  {
+    "article_id": "bd-1200000303",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000303-search-results-filters-and-widgets",
+    "title": "Configuring Member & Post Search Filters and Search Widgets",
+    "lastmod": "2026-11-25T09:30:00+00:00",
+    "content_hash": "seed-bd-1200000303-v1",
+    "sections": [
+      {
+        "heading": "Built-in Search Filter Options",
+        "level": 2,
+        "text": "Brilliant Directories includes built-in search widgets for Top-Level Category, Sub-Category, Location (Google Maps autocomplete / Postal Code radius), Keyword, and Membership Level. Admins can enable or reorder sidebar search modules via Toolbox -> Sidebar Manager and Toolbox -> Search Settings.",
+        "image_ids": ["img-bd-1200000303-sidebar"]
+      },
+      {
+        "heading": "Filtering by Custom Member Fields",
+        "level": 2,
+        "text": "Custom profile fields added in Toolbox -> Form Manager do NOT automatically appear as front-end search filters unless they are mapped to a custom search widget or enabled via the Search Results Filter add-on / custom PHP widget override. Faceted multi-attribute filtering (e.g., filtering products by price range, brand, and availability simultaneously) and semantic/AI natural-language search are NOT native built-in settings and require custom widget development or an external search API integration (such as Algolia or vector search).",
+        "image_ids": []
+      },
+      {
+        "heading": "Mobile Search Bar Behavior",
+        "level": 2,
+        "text": "Under Settings -> Design Settings -> Header Design, admins can toggle 'Show Header Search Bar on Mobile' and adjust responsive breakpoints. On mobile screens below 768px, sidebar search filters collapse below the results list unless the 'Sticky Mobile Filter Drawer' setting or custom CSS/JS is configured.",
+        "image_ids": []
+      }
+    ],
+    "images": [
+      {
+        "image_id": "img-bd-1200000303-sidebar",
+        "url": "https://support.brilliantdirectories.com/helpdesk/attachments/sidebar-search-manager.png",
+        "alt_text": "Toolbox Sidebar Manager showing search filter widgets",
+        "section_heading": "Built-in Search Filter Options",
+        "nearby_text": "Enable or reorder sidebar search modules via Toolbox -> Sidebar Manager.",
+        "vision_description": "Screenshot of Toolbox -> Sidebar Manager -> Member Search Results Sidebar showing draggable widget blocks: 'Bootstrap Theme - Module - Member Search', 'Bootstrap Theme - Module - Location Search', and 'Bootstrap Theme - Module - Sub-Category Filter'."
+      }
+    ]
+  },
+  {
+    "article_id": "bd-5000558475",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/5000558475-how-to-import-members-via-csv-file",
+    "title": "How to Import Members via CSV File",
+    "lastmod": "2026-11-15T14:00:00+00:00",
+    "content_hash": "seed-bd-5000558475-v1",
+    "sections": [
+      {
+        "heading": "CSV Requirements and Mandatory Fields",
+        "level": 2,
+        "text": "To bulk import members, prepare a UTF-8 encoded CSV file. Mandatory columns include email, subscription_id (membership plan ID), and active status (1=Active, 2=Inactive). Duplicate email addresses are rejected or updated depending on the 'Overwrite Existing Members' checkbox.",
+        "image_ids": []
+      },
+      {
+        "heading": "Running the Import",
+        "level": 2,
+        "text": "1. Go to My Members -> Import Members.\n2. Download the Sample CSV Template to verify column headers.\n3. Upload your CSV file (recommended max 5,000 rows per batch to avoid PHP timeout).\n4. Map CSV columns to Brilliant Directories member database fields and click Import Now.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-5000559709",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/5000559709-how-to-override-and-edit-default-css-stylesheets",
+    "title": "How to Override and Edit Default CSS Stylesheets",
+    "lastmod": "2026-11-10T11:00:00+00:00",
+    "content_hash": "seed-bd-5000559709-v1",
+    "sections": [
+      {
+        "heading": "Custom CSS / HEAD Code",
+        "level": 2,
+        "text": "1. Go to Settings -> Design Settings -> Custom CSS / HEAD.\n2. Add custom CSS rules in the 'Additional CSS Code' editor rather than modifying core Bootstrap files, so platform updates do not overwrite your styles.\n3. Use specific selectors or !important sparingly and click Save Changes.\n4. If layout changes affect mobile responsiveness, test breakpoints at 375px and 768px and refresh the page cache.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-1200000404",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000404-checkout-flows-and-order-notifications",
+    "title": "Checkout Flows, Order Notifications, and Webhook Automation",
+    "lastmod": "2026-12-02T16:00:00+00:00",
+    "content_hash": "seed-bd-1200000404-v1",
+    "sections": [
+      {
+        "heading": "Membership Signup & Digital Checkout",
+        "level": 2,
+        "text": "Brilliant Directories is designed primarily for membership subscriptions, paid directory listings, lead purchases, and digital product/classified posts. It supports single-item membership or post checkout out of the box, but does NOT provide a native multi-vendor shopping cart with shipping rate calculators, tax-by-ZIP matrix, or multi-SKU inventory checkout without third-party e-commerce embeds (such as Shopify Buy Button or custom API integration).",
+        "image_ids": []
+      },
+      {
+        "heading": "Order & Payment Email Notifications",
+        "level": 2,
+        "text": "Automated email templates for signup receipts, invoice paid, payment failed, and subscription cancelled are managed in Emails -> Email Templates. Admins can enable BCC notifications to internal staff under Settings -> General Settings -> Email Settings. SMS notifications are not built-in natively and require a webhook integration (Zapier, Make, or Twilio via Webhooks).",
+        "image_ids": ["img-bd-1200000404-webhooks"]
+      },
+      {
+        "heading": "Webhooks for External Integrations",
+        "level": 2,
+        "text": "Under Developer Hub -> Webhooks, admins can configure outbound JSON webhook URLs triggered on member signup, payment received, lead submitted, or profile updated.",
+        "image_ids": []
+      }
+    ],
+    "images": [
+      {
+        "image_id": "img-bd-1200000404-webhooks",
+        "url": "https://support.brilliantdirectories.com/helpdesk/attachments/developer-hub-webhooks.png",
+        "alt_text": "Developer Hub Webhooks configuration list",
+        "section_heading": "Order & Payment Email Notifications",
+        "nearby_text": "Configure outbound webhooks on signup and payment events.",
+        "vision_description": "Screenshot of Developer Hub -> Webhooks showing event toggles for 'Member Signup', 'Member Payment', 'Lead Submitted', and 'Contact Form', each with a Target Webhook URL input and a 'Test Webhook' button."
+      }
+    ]
+  },
+  {
+    "article_id": "bd-5000558363",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/5000558363-emails-email-accounts",
+    "title": "Setting Up Email Accounts, DNS (SPF/DKIM), and Forwarders",
+    "lastmod": "2026-11-12T08:00:00+00:00",
+    "content_hash": "seed-bd-5000558363-v1",
+    "sections": [
+      {
+        "heading": "Creating Email Accounts and Forwarders",
+        "level": 2,
+        "text": "Admins can create domain email forwarders and webmail accounts under Emails -> Email Accounts (or cPanel Email Routing depending on hosting plan). If emails land in spam, verify SPF and DKIM TXT records in Settings -> Domain Manager -> DNS Records.",
+        "image_ids": []
+      },
+      {
+        "heading": "SMTP Relay Configuration",
+        "level": 2,
+        "text": "For high-volume transactional deliverability, configure SendGrid, Mailgun, or custom SMTP credentials in Settings -> General Settings -> Email Settings.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-1200000505",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000505-ssl-certificate-https-setup",
+    "title": "Installing and Troubleshooting SSL Certificates (HTTPS)",
+    "lastmod": "2026-11-20T13:00:00+00:00",
+    "content_hash": "seed-bd-1200000505-v1",
+    "sections": [
+      {
+        "heading": "Enabling SSL",
+        "level": 2,
+        "text": "Navigate to Settings -> Domain Manager to enable free Let's Encrypt SSL or upload a custom SSL certificate. Ensure your domain's A record points to the Brilliant Directories server IP before requesting SSL validation. Mixed-content warnings usually happen when hardcoded http:// image URLs remain inside custom widgets or CSS.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-1200000606",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000606-membership-plans-and-feature-permissions",
+    "title": "Creating Membership Plans, Pricing Tiers, and Feature Permissions",
+    "lastmod": "2026-11-29T11:00:00+00:00",
+    "content_hash": "seed-bd-1200000606-v1",
+    "sections": [
+      {
+        "heading": "Configuring Membership Plans",
+        "level": 2,
+        "text": "Go to Finance -> Membership Plans to create free or paid tiers (Monthly, Quarterly, Semi-Annual, Annual, or One-Time). You can set signup fees, free trial periods (in days), maximum category selections, and whether the plan auto-renews.",
+        "image_ids": []
+      },
+      {
+        "heading": "Post Type & Lead Permissions",
+        "level": 2,
+        "text": "Each Membership Plan controls which post types (Articles, Events, Coupons, Classifieds, Products) the member can publish, how many images they can upload, and whether they receive member leads automatically or must purchase leads individually.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-1200000707",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000707-google-maps-api-and-location-search",
+    "title": "Setting Up Google Maps API Key for Location Search",
+    "lastmod": "2026-11-22T15:00:00+00:00",
+    "content_hash": "seed-bd-1200000707-v1",
+    "sections": [
+      {
+        "heading": "Google Maps Integration",
+        "level": 2,
+        "text": "Location autocomplete and radius search require a Google Maps Platform API key with Geocoding API, Places API, and Maps JavaScript API enabled and billing active in Google Cloud. Enter the key under Settings -> General Settings -> Integrations -> Google Maps API Key. Without billing enabled on Google Cloud, location dropdowns show 'For development purposes only' or fail to autocomplete.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  },
+  {
+    "article_id": "bd-1200000808",
+    "url": "https://support.brilliantdirectories.com/support/solutions/articles/1200000808-lead-matching-and-auto-routing",
+    "title": "Lead Management, Auto-Matching, and Pricing Rules",
+    "lastmod": "2026-11-24T17:00:00+00:00",
+    "content_hash": "seed-bd-1200000808-v1",
+    "sections": [
+      {
+        "heading": "Automatic Lead Matching",
+        "level": 2,
+        "text": "Under Interactions -> Member Leads -> Lead Settings, admins can enable automatic lead matching based on the visitor's selected Category and Location radius. Leads can be auto-accepted by premium plans or sent as paid lead invitations where members pay a fixed price per lead to unlock contact details.",
+        "image_ids": []
+      }
+    ],
+    "images": []
+  }
+]
