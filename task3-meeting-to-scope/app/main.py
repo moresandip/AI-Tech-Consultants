@@ -127,7 +127,7 @@ async def attach_request_id(request: Request, call_next):
 
 @app.get("/health")
 async def health(settings: Settings = Depends(get_settings)) -> dict:
-    kb = KnowledgeBrainClient(settings.knowledge_brain_url, settings.knowledge_brain_api_key)
+    kb = KnowledgeBrainClient(settings.knowledge_brain_url, settings.knowledge_brain_api_key, timeout=settings.knowledge_brain_timeout)
     kb_ok = await kb.health()
     with get_conn(settings.db_path) as conn:
         proj_cnt = conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
@@ -260,7 +260,7 @@ async def _run_pipeline(
         raw_text, settings, model=body.model
     )
 
-    kb_client = KnowledgeBrainClient(settings.knowledge_brain_url, settings.knowledge_brain_api_key)
+    kb_client = KnowledgeBrainClient(settings.knowledge_brain_url, settings.knowledge_brain_api_key, timeout=settings.knowledge_brain_timeout)
     feasibility = await check_feasibility(analysis.requirements, kb_client, request_id=request_id)
     sow = build_scope_of_work(analysis, feasibility)
     estimate = estimate_deliverables(

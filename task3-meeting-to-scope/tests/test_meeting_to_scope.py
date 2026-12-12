@@ -24,6 +24,7 @@ def test_meeting_a_approve_then_followup_c_diff_and_send_gate(tmp_path: Path):
         db_path=tmp_path / "test_scope.db",
         transcripts_dir=Path(__file__).resolve().parents[1] / "transcripts",
         knowledge_brain_url="http://127.0.0.1:59999",
+        knowledge_brain_timeout=0.3,
     )
     app.dependency_overrides[get_settings] = lambda: test_settings
     orig_get_settings = main_mod.get_settings

@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     task3_port: int = 8003
     knowledge_brain_url: str = "http://localhost:8001"
     knowledge_brain_api_key: str = "local-dev-token"
+    knowledge_brain_timeout: float = 12.0
 
     default_hourly_rate: float = 110.0
     default_currency: str = "USD"

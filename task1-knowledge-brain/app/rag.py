@@ -30,6 +30,9 @@ MODEL_PRICING_PER_MTOK = {
     "claude-haiku-4-5": (0.80, 4.00),
 }
 
+_LLM_COOLDOWN_UNTIL: float = 0.0
+_LLM_COOLDOWN_REASON: str = ""
+
 
 def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
     in_rate, out_rate = MODEL_PRICING_PER_MTOK.get(model, (2.00, 10.00))
@@ -293,6 +296,9 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
     output_tokens = 0
     cost_usd = 0.0
 
+    global _LLM_COOLDOWN_UNTIL, _LLM_COOLDOWN_REASON
+    now_mono = time.monotonic()
+
     if (
         settings.offline_mode
         or not settings.anthropic_api_key
@@ -300,9 +306,12 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
     ):
         answer_text, supported, cited_urls, confidence, missing_info = _build_extractive_fallback(chunks, req)
         used_model = f"{model_id} (offline-extractive-fallback)"
+    elif now_mono < _LLM_COOLDOWN_UNTIL:
+        answer_text, supported, cited_urls, confidence, missing_info = _build_extractive_fallback(chunks, req)
+        used_model = f"{model_id} (offline-fallback: {_LLM_COOLDOWN_REASON})"
     else:
         used_model = model_id
-        client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+        client = AsyncAnthropic(api_key=settings.anthropic_api_key, max_retries=0, timeout=15.0)
         try:
             msg = await client.messages.create(
                 model=model_id,
@@ -324,6 +333,8 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
             confidence = max(0.0, min(1.0, confidence))
             missing_info = parsed.get("missing_info")
         except Exception as exc:
+            _LLM_COOLDOWN_UNTIL = time.monotonic() + 120.0
+            _LLM_COOLDOWN_REASON = type(exc).__name__
             # Graceful offline degradation if internet is down or Anthropic API key lacks credits
             log_audit(
                 settings.db_path,
@@ -336,7 +347,7 @@ async def answer_question(settings: Settings, req: QueryRequest, request_id: str
                 detail=str(exc),
             )
             answer_text, supported, cited_urls, confidence, missing_info = _build_extractive_fallback(chunks, req)
-            used_model = f"{model_id} (offline-fallback: {type(exc).__name__})"
+            used_model = f"{model_id} (offline-fallback: {_LLM_COOLDOWN_REASON})"
 
     # Filter sources to cited ones first (if supported) while keeping supporting context
     if cited_urls:

@@ -91,6 +91,9 @@ export const INBOX_TOOLS: Anthropic.Tool[] = [
   },
 ];
 
+let llmCooldownUntil = 0;
+let llmCooldownReason = "";
+
 export interface DraftGenerationResult {
   draft: DraftOutput;
   retrievedSources: Array<{ title: string; url: string; relevance: number; article_id: string }>;
@@ -256,9 +259,21 @@ export async function generateEmailDraft(params: {
     });
   }
 
+  if (Date.now() < llmCooldownUntil) {
+    return runOfflineDraft({
+      email: params.email,
+      knowledgeClient: params.knowledgeClient,
+      modelId,
+      promptRev,
+      requestId: params.requestId,
+      start,
+      fallbackReason: llmCooldownReason,
+    });
+  }
+
   // Live Claude path with bounded Anthropic tool_use loop (falls back cleanly if offline/unfunded)
   try {
-    const anthropic = new Anthropic({ apiKey: resolvedApiKey });
+    const anthropic = new Anthropic({ apiKey: resolvedApiKey, maxRetries: 0, timeout: 15000 });
     const messages: Anthropic.MessageParam[] = [
       {
         role: "user",
@@ -399,6 +414,8 @@ Use query_knowledge_brain before answering any product, billing, or troubleshoot
     };
   } catch (err) {
     const reason = err instanceof Error ? err.name : "api-unavailable";
+    llmCooldownUntil = Date.now() + 120_000;
+    llmCooldownReason = reason;
     return runOfflineDraft({
       email: params.email,
       knowledgeClient: params.knowledgeClient,

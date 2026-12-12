@@ -2,10 +2,15 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from anthropic import AsyncAnthropic
 
 from app.config import Settings, estimate_cost_usd
 from app.models import TranscriptAnalysis, TranscriptRequirement
+
+
+_LLM_COOLDOWN_UNTIL: float = 0.0
+_LLM_COOLDOWN_REASON: str = ""
 
 
 TURN_RE = re.compile(r"^\[(\d{2}:\d{2}:\d{2})\]\s+([^:]+):\s*(.+)$")
@@ -237,6 +242,7 @@ async def analyze_transcript(
     model: str | None = None,
 ) -> tuple[TranscriptAnalysis, str, float]:
     """Staged long-transcript extraction with chunk merging and verbatim evidence links."""
+    global _LLM_COOLDOWN_UNTIL, _LLM_COOLDOWN_REASON
     model_id = model or settings.claude_primary_model
     has_key = (
         not settings.offline_mode
@@ -250,7 +256,12 @@ async def analyze_transcript(
         analysis.chunks_processed = len(chunks)
         return analysis, f"{model_id} (offline-fallback)", 0.0
 
-    client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    if time.monotonic() < _LLM_COOLDOWN_UNTIL:
+        analysis = _deterministic_extract(raw_text)
+        analysis.chunks_processed = len(chunks)
+        return analysis, f"{model_id} (offline-fallback: {_LLM_COOLDOWN_REASON})", 0.0
+
+    client = AsyncAnthropic(api_key=settings.anthropic_api_key, max_retries=0, timeout=15.0)
     merged_reqs: list[TranscriptRequirement] = []
     seen_titles: set[str] = set()
     summaries: list[str] = []
@@ -307,10 +318,12 @@ async def analyze_transcript(
                     )
                 )
     except Exception as exc:
+        _LLM_COOLDOWN_UNTIL = time.monotonic() + 120.0
+        _LLM_COOLDOWN_REASON = type(exc).__name__
         # Graceful offline fallback if internet is unavailable or API credits are exhausted
         analysis = _deterministic_extract(raw_text)
         analysis.chunks_processed = len(chunks)
-        return analysis, f"{model_id} (offline-fallback: {type(exc).__name__})", 0.0
+        return analysis, f"{model_id} (offline-fallback: {_LLM_COOLDOWN_REASON})", 0.0
 
     if len(set(deadlines)) > 1:
         contradictions.append(f"Multiple target deadlines mentioned: {', '.join(sorted(set(deadlines)))}")
